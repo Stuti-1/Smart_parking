@@ -1,0 +1,250 @@
+﻿<style>
+.control-panel {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 20px;
+    padding: 25px;
+    margin: 10px;
+    color: white;
+}
+
+.control-title {
+    text-align: center;
+    font-size: 1.6em;
+    font-weight: bold;
+    margin-bottom: 25px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.button-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.slot-group {
+    background: rgba(255,255,255,0.1);
+    padding: 20px;
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.slot-label {
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 15px;
+    font-size: 1.1em;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+
+.control-btn {
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 0.9em;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    margin-bottom: 10px;
+}
+
+.park-btn {
+    background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+    color: white;
+}
+
+.park-btn:hover {
+    background: linear-gradient(135deg, #45a049 0%, #3d8b40 100%);
+    transform: translateY(-2px);
+}
+
+.leave-btn {
+    background: linear-gradient(135deg, #f44336 0%, #da190b 100%);
+    color: white;
+}
+
+.leave-btn:hover {
+    background: linear-gradient(135deg, #da190b 0%, #c8170a 100%);
+    transform: translateY(-2px);
+}
+
+.reserve-btn {
+    background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+    color: white;
+}
+
+.reserve-btn:hover {
+    background: linear-gradient(135deg, #f57c00 0%, #ef6c00 100%);
+    transform: translateY(-2px);
+}
+
+.input-group {
+    margin: 10px 0;
+}
+
+.plate-input {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 6px;
+    background: rgba(255,255,255,0.9);
+    font-size: 0.9em;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.plate-input:focus {
+    outline: none;
+    border-color: #4CAF50;
+    background: white;
+}
+
+.vehicle-select {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 6px;
+    background: rgba(255,255,255,0.9);
+    font-size: 0.9em;
+    font-weight: bold;
+    text-align: center;
+}
+
+.vehicle-select:focus {
+    outline: none;
+    border-color: #4CAF50;
+    background: white;
+}
+
+.input-label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 0.8em;
+    opacity: 0.9;
+}
+</style>
+
+<div class="control-panel">
+    <div class="control-title">ðŸŽ® Enhanced Vehicle Management</div>
+    
+    <div class="button-grid">
+        <div class="slot-group" ng-repeat="i in [1,2,3,4,5,6]">
+            <div class="slot-label">Slot {{i}}</div>
+            
+            <div class="input-group">
+                <label class="input-label">License Plate Number:</label>
+                <input type="text" 
+                       class="plate-input" 
+                       placeholder="Enter plate number"
+                       ng-model="plateNumbers[i]"
+                       maxlength="12">
+            </div>
+            
+            <div class="input-group">
+                <label class="input-label">Vehicle Type:</label>
+                <select class="vehicle-select" ng-model="vehicleTypes[i]">
+                    <option value="Car">ðŸš— Car</option>
+                    <option value="Motorcycle">ðŸï¸ Motorcycle</option>
+                    <option value="EV">âš¡ EV</option>
+                </select>
+            </div>
+            
+            <button class="control-btn park-btn" 
+                    ng-click="parkVehicle(i)">
+                ðŸš— Park Vehicle (â‚¹{{getPrice(i)}})
+            </button>
+            
+            <button class="control-btn reserve-btn" 
+                    ng-click="reserveSlot(i)">
+                â° Reserve Slot
+            </button>
+            
+            <button class="control-btn leave-btn" 
+                    ng-click="exitVehicle(i)">
+                ðŸšª Exit Vehicle
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function(scope) {
+    // Initialize plate numbers and vehicle types objects
+    scope.plateNumbers = scope.plateNumbers || {};
+    scope.vehicleTypes = scope.vehicleTypes || {};
+    
+    // Set default vehicle types
+    for (let i = 1; i <= 6; i++) {
+        if (!scope.vehicleTypes[i]) {
+            scope.vehicleTypes[i] = 'Car';
+        }
+    }
+    
+    // Calculate dynamic price based on vehicle type and occupancy
+    scope.getPrice = function(slotId) {
+        let vehicleType = scope.vehicleTypes[slotId] || 'Car';
+        let basePrices = {'Motorcycle': 15, 'Car': 30, 'EV': 45};
+        let occupancyRate = (scope.msg && scope.msg.payload && scope.msg.payload.occupancyRate) || 0;
+        let basePrice = basePrices[vehicleType];
+        return Math.round(basePrice * (1 + occupancyRate / 100));
+    };
+    
+    // Park vehicle function
+    scope.parkVehicle = function(slotId) {
+        let plateNumber = scope.plateNumbers[slotId];
+        let vehicleType = scope.vehicleTypes[slotId];
+        
+        if (!plateNumber || plateNumber.trim() === '') {
+            alert('Please enter a license plate number!');
+            return;
+        }
+        
+        scope.send({
+            payload: {
+                slotId: slotId,
+                plateNumber: plateNumber.trim().toUpperCase(),
+                vehicleType: vehicleType
+            },
+            topic: 'park'
+        });
+        
+        // Clear the input after parking
+        scope.plateNumbers[slotId] = '';
+    };
+    
+    // Reserve slot function
+    scope.reserveSlot = function(slotId) {
+        let plateNumber = scope.plateNumbers[slotId];
+        
+        if (!plateNumber || plateNumber.trim() === '') {
+            alert('Please enter a license plate number for reservation!');
+            return;
+        }
+        
+        scope.send({
+            payload: {
+                slotId: slotId,
+                plateNumber: plateNumber.trim().toUpperCase()
+            },
+            topic: 'reserve'
+        });
+        
+        // Clear the input after reservation
+        scope.plateNumbers[slotId] = '';
+    };
+    
+    // Exit vehicle function
+    scope.exitVehicle = function(slotId) {
+        scope.send({
+            payload: slotId,
+            topic: 'leave'
+        });
+    };
+})(scope);
+</script>
